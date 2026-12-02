@@ -107,6 +107,14 @@ def test_dashboard_kpis_deduplicate_and_exclude_ad_hoc_predictions() -> None:
     assert summary["maintenance_queue"] == 2
 
 
+def test_dashboard_summary_uses_dataset_without_saved_predictions() -> None:
+    summary = ML_ENGINE.summarize_dashboard(DEFAULT_DATASET, saved_predictions=[])
+
+    assert summary["machines"] == DEFAULT_DATASET["machine_id"].nunique()
+    assert summary["average_health_score"] > 0
+    assert "maintenance_recommendations" in summary
+
+
 def test_model_metrics_route() -> None:
     response = client.get("/model/metrics")
     assert response.status_code == 200
