@@ -244,12 +244,16 @@ class PredictiveMaintenanceEngine:
                     latest_predictions[machine_id] = item
 
         if not latest_predictions:
-            return {
-                "machines": 0,
-                "average_health_score": 0.0,
-                "critically_at_risk": 0,
-                "maintenance_recommendations": {},
-            }
+            for machine_id, records in dataset.groupby("machine_id", sort=False):
+                latest = records.sort_values("timestamp").iloc[-1]
+                risk_score = float(latest["risk_score"])
+                latest_predictions[str(machine_id)] = {
+                    "health_score": float(latest["health_score"]),
+                    "predicted_status": (
+                        "Critical" if risk_score >= 0.75 else "Warning" if risk_score >= 0.5 else "Healthy"
+                    ),
+                    "recommendation": str(latest["recommended_action"]),
+                }
 
         health_scores = [
             float(item["health_score"]) for item in latest_predictions.values()
